@@ -19,7 +19,8 @@ sds_da_index_t sds_sm_da_add(struct sds_sm_da *sm)
 {
     if (sds_da_get_size(sm->queue_arr) == 0)
     {
-        return sds_da_add((void **)(&sm->data_arr), sm->type_size);
+        sds_da_add((void **)(&sm->data_arr), sm->type_size);
+        return (sds_da_get_size(sm->data_arr) - 1);
     }
     else
     {
@@ -29,7 +30,8 @@ sds_da_index_t sds_sm_da_add(struct sds_sm_da *sm)
 }
 void sds_sm_da_delete(struct sds_sm_da *sm, sds_da_index_t index)
 {
-    sm->queue_arr[sds_da_add((void **)(&(sm->queue_arr)), sizeof(sds_da_index_t))] = index;
+    sds_da_add((void **)(&(sm->queue_arr)), sizeof(sds_da_index_t));
+    sm->queue_arr[(sds_da_get_size(sm->queue_arr) - 1)] = index;
 }
 void *sds_sm_da_get(struct sds_sm_da *sm, sds_da_index_t index)
 {
@@ -52,8 +54,10 @@ void sds_id_da_free(struct sds_id_da *id_da)
 sds_da_index_t sds_id_da_add(struct sds_id_da *id_da)
 {
     sds_da_index_t newid = sds_sm_da_add(&(id_da->sm));
-    ((sds_da_index_t *)id_da->sm.data_arr)[newid] = sds_da_sync_add((void **)(&(id_da->id_arr)), sds_da_get_header(id_da->data_arr), sizeof(sds_da_index_t));
-    id_da->id_arr[sds_da_add((&id_da->data_arr), id_da->type_size)] = newid;
+    sds_da_sync_add((void **)(&(id_da->id_arr)), sds_da_get_header(id_da->data_arr), sizeof(sds_da_index_t));
+    ((sds_da_index_t *)id_da->sm.data_arr)[newid] = sds_da_get_size(id_da->data_arr);
+    sds_da_add((&id_da->data_arr), id_da->type_size);
+    id_da->id_arr[(sds_da_get_size(id_da->data_arr) - 1)] = newid;
     return newid;
 }
 void sds_id_da_delete(struct sds_id_da *id_da, sds_da_index_t id)

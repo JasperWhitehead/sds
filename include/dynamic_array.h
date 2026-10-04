@@ -16,9 +16,9 @@ struct sds_da_header
 };
 
 void *sds_da_create(size_t type_size, sds_da_index_t initial_capacity);
-sds_da_index_t sds_da_add(void **data, size_t type_size);
+int sds_da_add(void **data, size_t type_size);
 
-sds_da_index_t sds_da_sync_add(void **data, struct sds_da_header *header, size_t type_size);
+int sds_da_sync_add(void **data, struct sds_da_header *header, size_t type_size);
 
 static inline struct sds_da_header *sds_da_get_header(void *data)
 {
@@ -28,13 +28,21 @@ static inline void *sds_da_sync_create(size_t type_size, sds_da_index_t initial_
 {
     return malloc(type_size * initial_capacity);
 }
-static inline void *sds_da_reallocate(void *data, size_t type_size, sds_da_index_t new_capacity)
+static inline int sds_da_reallocate(void **data, size_t type_size, sds_da_index_t new_capacity)
 {
-    return realloc(sds_da_get_header(data), sizeof(struct sds_da_header) + (type_size * new_capacity));
+    if (realloc(sds_da_get_header(data), sizeof(struct sds_da_header) + (type_size * new_capacity)) == NULL)
+    {
+        return 1;
+    }
+    return 0;
 }
-static inline void *sds_da_sync_reallocate(void *data, size_t type_size, sds_da_index_t new_capacity)
+static inline int sds_da_sync_reallocate(void **data, size_t type_size, sds_da_index_t new_capacity)
 {
-    return realloc(data, (type_size * new_capacity));
+    if (realloc(data, (type_size * new_capacity)) == NULL)
+    {
+        return 1;
+    }
+    return 0;
 }
 static inline void sds_da_sync_free(void *data)
 {
