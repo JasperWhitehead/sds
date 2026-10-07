@@ -3,8 +3,7 @@
 
 #include <stddef.h>
 #include <stdlib.h>
-
-#define SDS_DA_REALLOCATE_CAPACITY_MULTIPLIER 2
+#include <math.h>
 
 // dynamic array
 typedef size_t sds_da_index_t;
@@ -15,30 +14,41 @@ struct sds_da_header
     sds_da_index_t size;
 };
 
-void *sds_da_create(size_t type_size, sds_da_index_t initial_capacity);
-int sds_da_add(void **data, size_t type_size);
+int sds_da_create(void *create, size_t type_size, sds_da_index_t initial_capacity);
+int sds_da_add(void *ptr_to_data_ptr, size_t amount, size_t type_size);
 
-int sds_da_sync_add(void **data, struct sds_da_header *header, size_t type_size);
+int sds_da_sync_add(void *ptr_to_data_ptr, size_t amount, struct sds_da_header *header, size_t type_size);
 
+static inline sds_da_index_t sds_da_get_new_capacity(struct sds_da_header *header)
+{
+    return (header->capacity == 0) ? pow((double)2, (double)ceil(log2((double)header->size))) : (header->capacity * pow((double)2, (double)(ceil(log2((double)header->size / (double)header->capacity)))));
+}
 static inline struct sds_da_header *sds_da_get_header(void *data)
 {
     return (((struct sds_da_header *)data) - 1);
 }
-static inline void *sds_da_sync_create(size_t type_size, sds_da_index_t initial_capacity)
+static inline int sds_da_sync_create(void *create, size_t type_size, sds_da_index_t initial_capacity)
 {
-    return malloc(type_size * initial_capacity);
-}
-static inline int sds_da_reallocate(void **data, size_t type_size, sds_da_index_t new_capacity)
-{
-    if (realloc(sds_da_get_header(data), sizeof(struct sds_da_header) + (type_size * new_capacity)) == NULL)
+    (*(void **)create) = malloc(type_size * initial_capacity);
+    if ((*(void **)create) == NULL)
     {
         return 1;
     }
     return 0;
 }
-static inline int sds_da_sync_reallocate(void **data, size_t type_size, sds_da_index_t new_capacity)
+static inline int sds_da_reallocate(void *data, size_t type_size, sds_da_index_t new_capacity)
 {
-    if (realloc(data, (type_size * new_capacity)) == NULL)
+    (*(void **)data) = ((struct sds_da_header *)realloc(sds_da_get_header(*(void **)data), sizeof(struct sds_da_header) + (type_size * new_capacity)) + 1);
+    if ((*(void **)data) == NULL)
+    {
+        return 1;
+    }
+    return 0;
+}
+static inline int sds_da_sync_reallocate(void *data, size_t type_size, sds_da_index_t new_capacity)
+{
+    (*(void **)data) = realloc(data, (type_size * new_capacity));
+    if ((*(void **)data) == NULL)
     {
         return 1;
     }
@@ -60,7 +70,7 @@ static inline void sds_da_pop(void *data)
 {
     sds_da_get_header(data)->size--;
 }
-static inline void jwcilb_da_clear(void *data)
+static inline void sds_da_clear(void *data)
 {
     sds_da_get_header(data)->size = 0;
 }

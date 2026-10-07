@@ -2,41 +2,57 @@
 #include <string.h>
 #include <dynamic_array.h>
 #include <object_manager.h>
-
 // sds_sm_da
-void sds_sm_da_create(struct sds_sm_da *create, size_t type_size, sds_da_index_t data_initial_capacity, sds_da_index_t queue_initial_capacity)
+int sds_sm_da_create(struct sds_sm_da *create, size_t type_size, sds_da_index_t data_initial_capacity, sds_da_index_t queue_initial_capacity)
 {
     create->type_size = type_size;
-    create->data_arr = sds_da_create(type_size, data_initial_capacity);
-    create->queue_arr = sds_da_create(sizeof(sds_da_index_t), queue_initial_capacity);
+    if (sds_da_create(&(create->data_arr), type_size, data_initial_capacity))
+    {
+        return 1;
+    }
+    if (sds_da_create(&(create->queue_arr), sizeof(sds_da_index_t), queue_initial_capacity))
+    {
+        sds_da_free(create->data_arr);
+        return 1;
+    }
+    return 0;
 }
 void sds_sm_da_free(struct sds_sm_da *sm)
 {
     sds_da_free(sm->data_arr);
     sds_da_free(sm->queue_arr);
 }
-sds_da_index_t sds_sm_da_add(struct sds_sm_da *sm)
+int sds_sm_da_add(struct sds_sm_da *sm, sds_da_index_t *index)
 {
     if (sds_da_get_size(sm->queue_arr) == 0)
     {
-        sds_da_add((void **)(&sm->data_arr), sm->type_size);
-        return (sds_da_get_size(sm->data_arr) - 1);
+        if (sds_da_add((&sm->data_arr), 1, sm->type_size))
+        {
+            return 1;
+        }
+        (*index) = sds_da_get_size(sm->data_arr) - 1;
     }
     else
     {
+        (*index) = sm->queue_arr[sds_da_get_size(sm->queue_arr) - 1];
         sds_da_pop(sm->queue_arr);
-        return (sm->queue_arr[sds_da_get_size(sm->queue_arr)]);
     }
+    return 0;
 }
-void sds_sm_da_delete(struct sds_sm_da *sm, sds_da_index_t index)
+int sds_sm_da_delete(struct sds_sm_da *sm, sds_da_index_t index)
 {
-    sds_da_add((void **)(&(sm->queue_arr)), sizeof(sds_da_index_t));
+    if (sds_da_add(&(sm->queue_arr), 1, sizeof(sds_da_index_t)))
+    {
+        return 1;
+    }
     sm->queue_arr[(sds_da_get_size(sm->queue_arr) - 1)] = index;
+    return 0;
 }
 void *sds_sm_da_get(struct sds_sm_da *sm, sds_da_index_t index)
 {
     return (sds_da_get(sm->data_arr, sm->type_size, index));
 }
+/*
 // sds_id_da
 void sds_id_da_create(struct sds_id_da *create, size_t type_size, sds_da_index_t data_initial_capacity, sds_da_index_t id_initial_capacity, sds_da_index_t queue_initial_capacity)
 {
@@ -114,3 +130,4 @@ struct sds_id_da *sds_ecm_container_get(struct sds_id_da *ecm, sds_om_object_con
 {
     return ((struct sds_id_da *)sds_id_da_get(ecm, container_id));
 }
+*/

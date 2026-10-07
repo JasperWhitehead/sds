@@ -14,13 +14,12 @@ struct sds_sm_da
     size_t type_size;
 };
  
-void sds_sm_da_create(struct sds_sm_da *create, size_t type_size, sds_da_index_t data_initial_capacity, sds_da_index_t queue_initial_capacity);
+int sds_sm_da_create(struct sds_sm_da *create, size_t type_size, sds_da_index_t data_initial_capacity, sds_da_index_t queue_initial_capacity);
 void sds_sm_da_free(struct sds_sm_da *sm);
-
-sds_da_index_t sds_sm_da_add(struct sds_sm_da *sm);
-void sds_sm_da_delete(struct sds_sm_da *sm, sds_da_index_t index);
-
+int sds_sm_da_add(struct sds_sm_da *sm, sds_da_index_t *index);
+int sds_sm_da_delete(struct sds_sm_da *sm, sds_da_index_t index);
 void *sds_sm_da_get(struct sds_sm_da *sm, sds_da_index_t index);
+
 // sds_id_da
 // id indexed dynamic array
 struct sds_id_da
