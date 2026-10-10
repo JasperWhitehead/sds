@@ -2,41 +2,67 @@
 #include <dynamic_array.h>
 #include <stdio.h>
 
+// da
 int sds_da_create(void *create, size_t type_size, sds_da_index_t initial_capacity)
 {
-    struct sds_da_header *header = malloc(sizeof(struct sds_da_header) + (type_size * initial_capacity));
-    if (header == NULL)
-    {
-        return 1;
-    }
-    header->capacity = initial_capacity;
-    header->size = 0;
-    (*(void **)create) = (void *)(header + 1);
-    return 0;
+  struct sds_da_header *header = malloc(sizeof(struct sds_da_header) + (type_size * initial_capacity));
+  if ((header == NULL) && (sizeof(struct sds_da_header) * initial_capacity != 0))
+  {
+    return 1;
+  }
+  header->capacity = initial_capacity;
+  header->size = 0;
+  (*(void **)create) = (void *)(header + 1);
+  return 0;
+}
+int sds_da_reallocate(void *ptr_to_data_ptr, size_t type_size, sds_da_index_t new_capacity)
+{
+  (*(void **)ptr_to_data_ptr) = ((struct sds_da_header *)realloc(sds_da_get_header(*(void **)ptr_to_data_ptr), sizeof(struct sds_da_header) + (type_size * new_capacity)) + 1);
+  if ((*(void **)ptr_to_data_ptr) == NULL)
+  {
+    return 1;
+  }
+  return 0;
 }
 int sds_da_add(void *ptr_to_data_ptr, size_t amount, size_t type_size)
 {
-    struct sds_da_header *header = sds_da_get_header(*(void **)ptr_to_data_ptr);
-    header->size += amount;
-    if (header->size > header->capacity)
+  struct sds_da_header *header = sds_da_get_header(*(void **)ptr_to_data_ptr);
+  header->size += amount;
+  if (header->size > header->capacity)
+  {
+    header->capacity = sds_da_get_new_capacity(header->capacity, header->size);
+
+    if (sds_da_reallocate(ptr_to_data_ptr, type_size, header->capacity))
     {
-        header->capacity = sds_da_get_new_capacity(header);
-        
-        if (sds_da_reallocate(ptr_to_data_ptr, type_size, header->capacity))
-        {
-            return 1;
-        }
+      return 1;
     }
-    return 0;
+  }
+  return 0;
 }
-int sds_da_sync_add(void *ptr_to_data_ptr, size_t amount, struct sds_da_header *header, size_t type_size)
+
+
+// da_sync
+int sds_da_sync_create(void *create, size_t type_size, struct sds_da_header *header)
 {
-    if ((header->size + amount) > header->capacity)
-    {
-        if (sds_da_sync_reallocate(ptr_to_data_ptr, type_size, sds_da_get_new_capacity(header)))
-        {
-            return 1;
-        }
-    }
-    return 0;
+  (*(void **)create) = malloc(type_size * header->capacity);
+  if (((*(void **)create) == NULL) && (type_size * header->capacity != 0))
+  {
+    return 1;
+  }
+  return 0;
+}
+int sds_da_sync_reallocate(void *ptr_to_data_ptr, sds_da_index_t new_capacity, size_t type_size)
+{
+  (*(void **)ptr_to_data_ptr) = realloc((*(void **)ptr_to_data_ptr), (type_size * new_capacity));
+  if ((*(void **)ptr_to_data_ptr) == NULL)
+  {
+    return 1;
+  }
+  return 0;
+}
+sds_da_index_t sds_da_sync_add(struct sds_da_header *header, size_t amount)
+{
+  header->size += amount;
+  header->capacity = (header->size > header->capacity) ? sds_da_get_new_capacity(header->capacity, header->size) : header->capacity;
+  return header->capacity;
 }
