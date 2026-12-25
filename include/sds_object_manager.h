@@ -1,8 +1,8 @@
 #ifndef SDS_OBJECT_MANAGER_H
 #define SDS_OBJECT_MANAGER_H
 #include <stddef.h>
-#include <macros.h>
-#include <dynamic_array.h>
+#include <sds_macros.h>
+#include <sds_dynamic_array.h>
 struct sds_space_managed_dynamic_array
 {
   sds_dynamic_array_index_t *queue_arr;

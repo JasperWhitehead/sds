@@ -1,5 +1,5 @@
 #include <stdlib.h>
-#include <dynamic_array.h>
+#include <sds_dynamic_array.h>
 #include <stdio.h>
 int sds_dynamic_array_create(void *create, size_t type_size, sds_dynamic_array_index_t initial_capacity){
   struct sds_dynamic_array_header *header = malloc(sizeof(struct sds_dynamic_array_header) + (type_size * initial_capacity));

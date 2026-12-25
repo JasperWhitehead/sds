@@ -1,6 +1,6 @@
 #include <stdio.h>
-#include <dynamic_array.h>
-#include <object_manager.h>
+#include <sds_dynamic_array.h>
+#include <sds_object_manager.h>
 
 
 int main(int argc, char **argv)

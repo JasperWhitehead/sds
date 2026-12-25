@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
-#include <dynamic_array.h>
-#include <object_manager.h>
+#include <sds_dynamic_array.h>
+#include <sds_object_manager.h>
 int sds_space_managed_dynamic_array_create(struct sds_space_managed_dynamic_array *create, size_t type_size, sds_dynamic_array_index_t data_initial_capacity, sds_dynamic_array_index_t queue_initial_capacity){
   if (sds_dynamic_array_create(&(create->data_arr), type_size, data_initial_capacity)){
     return 1;
